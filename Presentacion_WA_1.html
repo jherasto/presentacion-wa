@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WA — Presentación Prácticas Profesionales</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #040438;
+    --mint: #02fba6;
+    --cyan: #00e4ea;
+    --ink2: #0a0a50;
+    --fog: rgba(2,251,166,0.08);
+    --border: rgba(2,251,166,0.18);
+    --muted: #8888b0;
+    --white: #f5f5ff;
+  }
+
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--ink);
+    color: var(--white);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* NOISE texture overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* AURORA background blobs */
+  .aurora {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  }
+  .aurora span {
+    position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.12;
+  }
+  .aurora span:nth-child(1) { width:500px; height:500px; background: var(--mint); top:-100px; right:-100px; animation: drift1 12s ease-in-out infinite alternate; }
+  .aurora span:nth-child(2) { width:400px; height:400px; background: var(--cyan); bottom:-80px; left:-80px; animation: drift2 15s ease-in-out infinite alternate; }
+  .aurora span:nth-child(3) { width:300px; height:300px; background: var(--mint); top:40%; left:40%; animation: drift1 9s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(30px, 20px) scale(1.1); } }
+  @keyframes drift2 { from { transform: translate(0,0); } to { transform: translate(-20px, 30px) scale(0.95); } }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--mint), var(--cyan));
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    z-index: 100;
+    box-shadow: 0 0 10px var(--mint);
+  }
+
+  /* SLIDE CONTAINER */
+  .deck {
+    position: relative; z-index: 1;
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 1.5rem 2rem 0;
+  }
+
+  .slide {
+    position: absolute;
+    width: 100%; max-width: 900px;
+    opacity: 0;
+    transform: translateY(30px) scale(0.97);
+    pointer-events: none;
+    transition: opacity 0.55s cubic-bezier(.4,0,.2,1), transform 0.55s cubic-bezier(.4,0,.2,1);
+  }
+  .slide.active {
+    opacity: 1; transform: none; pointer-events: auto;
+  }
+  .slide.exit-left { opacity: 0; transform: translateX(-60px) scale(0.95); }
+  .slide.enter-right { transform: translateX(60px) scale(0.95); }
+
+  /* SLIDE INNER CARD */
+  .slide-card {
+    background: rgba(4,4,56,0.7);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3rem 3.5rem;
+    min-height: 450px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  /* LABELS */
+  .slide-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--mint);
+    opacity: 0.8;
+    margin-bottom: 1rem;
+  }
+
+  /* TITLES */
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4rem);
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--mint);
+    text-shadow: 0 0 60px rgba(2,251,166,0.25);
+    margin-bottom: 0.5rem;
+  }
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.6rem, 3vw, 2.4rem);
+    font-weight: 700;
+    color: var(--white);
+    margin-bottom: 0.8rem;
+    line-height: 1.2;
+  }
+  h2 span.accent { color: var(--mint); }
+  p.lead {
+    font-size: 1.05rem;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 580px;
+    margin-bottom: 1rem;
+  }
+
+  /* BADGES */
+  .badge-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+  .badge {
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    font-size: 0.8rem;
+    color: var(--mint);
+    background: var(--fog);
+    letter-spacing: 0.5px;
+  }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.2rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-top: 1.2rem; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 0.9rem; margin-top: 1.2rem; }
+
+  .card {
+    background: rgba(10,10,80,0.5);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.2rem 1.4rem;
+    transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+  }
+  .card:hover { border-color: rgba(2,251,166,0.45); transform: translateY(-3px); box-shadow: 0 10px 30px rgba(2,251,166,0.1); }
+  .card-icon { font-size: 1.6rem; margin-bottom: 0.5rem; }
+  .card h3 { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--mint); margin-bottom: 0.4rem; }
+  .card p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+  /* CHECK LIST */
+  .check-list { list-style: none; margin-top: 0.8rem; }
+  .check-list li { display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.35rem 0; font-size: 0.88rem; color: var(--muted); border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .check-list li:last-child { border-bottom: none; }
+  .check-list li::before { content: '▸'; color: var(--mint); flex-shrink: 0; margin-top: 2px; }
+
+  /* PLAN CARDS */
+  .plan-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.2rem; margin-top: 1.2rem; }
+  .plan-card {
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 1.5rem 1.2rem;
+    background: rgba(10,10,80,0.5);
+    text-align: center;
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+  }
+  .plan-card:hover { transform: translateY(-5px); }
+  .plan-card.featured { border-color: var(--mint); box-shadow: 0 0 30px rgba(2,251,166,0.15); }
+  .plan-card .plan-name { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--mint); margin-bottom: 0.5rem; }
+  .plan-card .plan-price { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; color: var(--white); margin: 0.3rem 0; }
+  .plan-card .plan-price small { font-size: 0.8rem; font-weight: 400; color: var(--muted); }
+  .plan-card .plan-sub { font-size: 0.75rem; color: var(--cyan); margin-bottom: 0.8rem; }
+  .plan-card ul { list-style: none; text-align: left; font-size: 0.78rem; color: var(--muted); }
+  .plan-card ul li { padding: 0.25rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .plan-card ul li::before { content: '▸ '; color: var(--mint); }
+
+  /* COMPARISON TABLE */
+  .comp-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.78rem; }
+  .comp-table th { background: rgba(2,251,166,0.1); color: var(--mint); font-family: 'Syne', sans-serif; font-size: 0.72rem; letter-spacing: 1px; padding: 0.6rem 0.8rem; text-align: center; border-bottom: 1px solid var(--border); }
+  .comp-table th:first-child { text-align: left; }
+  .comp-table td { padding: 0.5rem 0.8rem; color: var(--muted); text-align: center; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .comp-table td:first-child { text-align: left; color: var(--white); font-size: 0.8rem; }
+  .comp-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .yes { color: var(--mint); font-weight: 700; }
+  .no { color: rgba(255,255,255,0.25); }
+
+  /* ALCANCE */
+  .scope-row { display: flex; gap: 1rem; margin-top: 1rem; }
+  .scope-block {
+    flex: 1; background: rgba(10,10,80,0.5); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.2rem;
+  }
+  .scope-block h3 { font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--mint); margin-bottom: 0.6rem; }
+  .scope-block ul { list-style: none; font-size: 0.8rem; color: var(--muted); }
+  .scope-block ul li { padding: 0.3rem 0; border-bottom: 1px solid rgba(255,255,255,0.04); }
+  .scope-block ul li::before { content: '▸ '; color: var(--cyan); }
+
+  /* MODELO DE NEGOCIO */
+  .model-row { display: flex; gap: 1rem; margin-top: 1rem; align-items: stretch; }
+  .model-pillar {
+    flex: 1; background: rgba(10,10,80,0.5);
+    border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem;
+    text-align: center;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .model-pillar:hover { border-color: rgba(2,251,166,0.4); transform: translateY(-3px); }
+  .model-pillar .pillar-icon { font-size: 2rem; margin-bottom: 0.6rem; }
+  .model-pillar h3 { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--mint); margin-bottom: 0.4rem; }
+  .model-pillar p { font-size: 0.78rem; color: var(--muted); line-height: 1.5; }
+  .model-tag { display: inline-block; margin-top: 0.6rem; padding: 0.2rem 0.7rem; border-radius: 20px; background: var(--fog); border: 1px solid var(--border); font-size: 0.7rem; color: var(--mint); }
+
+  /* CONCLUSION */
+  .conclusion-list { list-style: none; margin-top: 0.8rem; }
+  .conclusion-list li {
+    display: flex; align-items: flex-start; gap: 0.8rem;
+    padding: 0.7rem 0.8rem; margin-bottom: 0.5rem;
+    border-radius: 10px;
+    background: rgba(2,251,166,0.04);
+    border: 1px solid var(--border);
+    font-size: 0.85rem; color: var(--muted); line-height: 1.5;
+  }
+  .conclusion-list .num { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; color: var(--mint); flex-shrink: 0; }
+
+  /* CTA BUTTON */
+  .cta-btn {
+    display: inline-block; margin-top: 1.5rem;
+    padding: 0.8rem 2rem;
+    background: var(--mint); color: var(--ink);
+    border-radius: 30px; font-family: 'Syne', sans-serif;
+    font-size: 0.9rem; font-weight: 700; text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 8px 24px rgba(2,251,166,0.3);
+  }
+  .cta-btn:hover { transform: scale(1.04); box-shadow: 0 12px 32px rgba(2,251,166,0.45); }
+
+  /* NAV */
+  .nav {
+    position: relative; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    padding: 1rem 2rem 1.5rem;
+    gap: 2rem;
+  }
+  .nav-btn {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: rgba(2,251,166,0.07); border: 1px solid rgba(2,251,166,0.2);
+    color: var(--mint); font-size: 1.1rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s; flex-shrink: 0;
+  }
+  .nav-btn:hover { background: var(--mint); color: var(--ink); border-color: var(--mint); }
+  .nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+  .dots { display: flex; gap: 0.5rem; align-items: center; }
+  .dot {
+    width: 8px; height: 8px; border-radius: 10px;
+    background: rgba(255,255,255,0.2); cursor: pointer;
+    transition: all 0.3s;
+  }
+  .dot.active { background: var(--mint); width: 24px; box-shadow: 0 0 8px var(--mint); }
+
+  .slide-counter {
+    font-family: 'Syne', sans-serif; font-size: 0.75rem;
+    color: rgba(255,255,255,0.2); letter-spacing: 1px; min-width: 50px; text-align: center;
+  }
+
+  /* SLIDE NUMBER CHIP */
+  .chip {
+    position: absolute; top: 1.5rem; right: 1.5rem;
+    font-family: 'Syne', sans-serif; font-size: 0.65rem; letter-spacing: 2px;
+    color: rgba(2,251,166,0.5); text-transform: uppercase;
+  }
+
+  /* FOOTER LINK */
+  .footer-link {
+    text-align: center; font-size: 0.72rem; color: rgba(255,255,255,0.15);
+    padding-bottom: 0.5rem; position: relative; z-index: 1;
+  }
+  .footer-link a { color: var(--mint); text-decoration: none; opacity: 0.7; }
+
+  @media (max-width: 700px) {
+    .slide-card { padding: 1.5rem; min-height: auto; }
+    .grid-3, .grid-4, .plan-grid { grid-template-columns: 1fr 1fr; }
+    .scope-row, .model-row { flex-direction: column; }
+    h1 { font-size: 2.2rem; }
+    h2 { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="aurora"><span></span><span></span><span></span></div>
+<div class="progress-bar" id="progressBar"></div>
+
+<div class="deck">
+
+  <!-- SLIDE 1: PORTADA -->
+  <div class="slide active" id="s1">
+    <div class="slide-card" style="position:relative;">
+      <div class="chip">01 / 07</div>
+      <div class="slide-label">Prácticas Profesionales — Alpha Studio</div>
+      <h1>WA</h1>
+      <p style="font-family:'Syne',sans-serif; font-size:1.2rem; color:var(--cyan); margin-bottom:0.8rem; font-weight:600;">Tu Negocio Digital en una Sola Plataforma</p>
+      <p class="lead">Informe de comprensión del modelo de negocio, características funcionales y alcance del sistema <strong style="color:var(--white)">wa.net.pe</strong> — plataforma SaaS piloto desarrollada por Alpha Studio.</p>
+      <div class="badge-row">
+        <span class="badge">🛒 Tienda Online</span>
+        <span class="badge">📲 Link-in-Bio</span>
+        <span class="badge">📊 Métricas</span>
+        <span class="badge">📅 Reservas</span>
+        <span class="badge">📱 Marketing QR</span>
+        <span class="badge">🔒 SSL Seguro</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: ¿QUÉ ES WA? -->
+  <div class="slide" id="s2">
+    <div class="slide-card" style="position:relative;">
+      <div class="chip">02 / 07</div>
+      <div class="slide-label">¿Qué es WA?</div>
+      <h2>Plataforma <span class="accent">todo-en-uno</span> para digitalizar negocios</h2>
+      <p class="lead">WA permite a emprendedores y PYMES crear su presencia digital completa sin necesidad de código, en minutos y a precio accesible.</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-icon">🛒</div>
+          <h3>Tienda Online</h3>
+          <p>Catálogo de productos con pagos integrados, gestión de inventario y sincronización con Facebook Shop.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📲</div>
+          <h3>Link-in-Bio Pro</h3>
+          <p>Mini-web profesional para Instagram con WhatsApp directo, reservas y compra rápida Quick-Buy.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📊</div>
+          <h3>Métricas Avanzadas</h3>
+          <p>Analíticas de visitantes, productos más vistos y fuentes de tráfico para decisiones basadas en datos.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📱</div>
+          <h3>Marketing QR</h3>
+          <p>Códigos QR personalizados para conectar el mundo físico con la tienda digital y medir su impacto.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: MODELO DE NEGOCIO -->
+  <div class="slide" id="s3">
+    <div class="slide-card" style="position:relative;">
+      <div class="chip">03 / 07</div>
+      <div class="slide-label">Modelo de Negocio</div>
+      <h2>Modelo <span class="accent">SaaS Freemium</span></h2>
+      <p class="lead">Los usuarios pagan una suscripción mensual por acceso a la plataforma. El funnel de conversión inicia con una prueba gratuita de 14 días sin tarjeta de crédito.</p>
+      <div class="model-row">
+        <div class="model-pillar">
+          <div class="pillar-icon">🔰</div>
+          <h3>Adquisición</h3>
+          <p>Prueba gratis 14 días. Sin tarjeta. Sin compromiso. Reduce la barrera de entrada al mínimo.</p>
+          <span class="model-tag">Freemium</span>
+        </div>
+        <div class="model-pillar">
+          <div class="pillar-icon">⭐</div>
+          <h3>Retención</h3>
+          <p>El usuario experimenta el valor real y convierte al plan Estándar ($4.90/mes) al acabar el trial.</p>
+          <span class="model-tag">Trial → Conversión</span>
+        </div>
+        <div class="model-pillar">
+          <div class="pillar-icon">💎</div>
+          <h3>Expansión</h3>
+          <p>Al crecer el negocio, escala al plan Premium ($9.90/mes) con productos y agentes ilimitados.</p>
+          <span class="model-tag">Upsell</span>
+        </div>
+      </div>
+      <p style="margin-top:1rem; font-size:0.8rem; color:var(--cyan);">⚡ Configuración rápida · Sin código · Listo en minutos</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: CARACTERÍSTICAS -->
+  <div class="slide" id="s4">
+    <div class="slide-card" style="position:relative;">
+      <div class="chip">04 / 07</div>
+      <div class="slide-label">Características del Sistema</div>
+      <h2>¿Qué incluye <span class="accent">WA</span>?</h2>
+      <div class="grid-4">
+        <div class="card"><div class="card-icon">📲</div><h3>Link-in-Bio</h3><p>Mini-web para redes sociales con WhatsApp y Quick-Buy.</p></div>
+        <div class="card"><div class="card-icon">🛒</div><h3>Tienda Online</h3><p>Catálogo completo con pagos e inventario.</p></div>
+        <div class="card"><div class="card-icon">📘</div><h3>Sync Facebook</h3><p>Sincronización automática con Facebook Shop.</p></div>
+        <div class="card"><div class="card-icon">📅</div><h3>Reservas 24/7</h3><p>Agenda digital para servicios sin llamadas.</p></div>
+        <div class="card"><div class="card-icon">📱</div><h3>Marketing QR</h3><p>QR personalizado para campañas offline.</p></div>
+        <div class="card"><div class="card-icon">🎨</div><h3>Diseño Portada</h3><p>Portada de marca personalizable.</p></div>
+        <div class="card"><div class="card-icon">📊</div><h3>Métricas</h3><p>Analíticas detalladas de tu negocio.</p></div>
+        <div class="card"><div class="card-icon">🌐</div><h3>Dominio + SSL</h3><p>Dominio propio con certificado seguro incluido.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: PLANES -->
+  <div class="slide" id="s5">
+    <div class="slide-card" style="position:relative;">
+      <div class="chip">05 / 07</div>
+      <div class="slide-label">Planes y Precios</div>
+      <h2>Elige tu <span class="accent">plan</span></h2>
+      <div class="plan-grid">
+        <div class="plan-card">
+          <div class="plan-name">🔰 Prueba Gratis</div>
+          <div class="plan-price">$0</div>
+          <div class="plan-sub">14 días · Sin tarjeta</div>
+          <ul>
+            <li>Link-in-Bio</li>
+            <li>Hasta 50 Productos</li>
+            <li>3 Agentes WhatsApp</li>
+            <li>3 Fotos/producto</li>
+            <li>Tienda Online</li>
+            <li>Métricas</li>
+            <li>Dominio Propio + SSL</li>
+          </ul>
+        </div>
+        <div class="plan-card featured">
+          <div class="plan-name">⭐ Estándar</div>
+          <div class="plan-price">$4.90<small>/mes</small></div>
+          <div class="plan-sub">Total $14.70 · 3 meses</div>
+          <ul>
+            <li>Todo del plan Gratis</li>
+            <li>Sync Facebook</li>
+            <li>Reservas 24/7</li>
+            <li>Marketing QR</li>
+            <li>Diseño de Portada</li>
+          </ul>
+        </div>
+        <div class="plan-card">
+          <div class="plan-name">💎 Premium</div>
+          <div class="plan-price">$9.90<small>/mes</small></div>
+          <div class="plan-sub">Total $29.70 · 3 meses</div>
+          <ul>
+            <li>Todo del Estándar</li>
+            <li>Productos Ilimitados</li>
+            <li>Agentes Ilimitados</li>
+            <li>Fotos Ilimitadas</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: ALCANCE -->
+  <div class="slide" id="s6">
+    <div class="slide-card" style="position:relative;">
+      <div class="chip">06 / 07</div>
+      <div class="slide-label">Alcance del Sistema</div>
+      <h2>¿Cuál es el <span class="accent">alcance</span> actual?</h2>
+      <p class="lead">WA se encuentra en <strong style="color:var(--mint)">fase piloto en producción</strong> en wa.net.pe. El objetivo es validar el modelo antes de escalar a nivel nacional.</p>
+      <div class="scope-row">
+        <div class="scope-block">
+          <h3>🖥 Alcance Funcional</h3>
+          <ul>
+            <li>9 módulos activos en producción</li>
+            <li>Tienda, Link-in-Bio, Reservas, QR</li>
+            <li>Métricas, Agentes, Dominio, SSL</li>
+            <li>Sincronización con Facebook</li>
+          </ul>
+        </div>
+        <div class="scope-block">
+          <h3>⚙ Alcance Tecnológico</h3>
+          <ul>
+            <li>Plataforma web SaaS en la nube</li>
+            <li>API de Facebook/Instagram integrada</li>
+            <li>SSL automático para todos los subdominios</li>
+            <li>Soporte para dominios personalizados</li>
+          </ul>
+        </div>
+        <div class="scope-block">
+          <h3>🌎 Alcance de Mercado</h3>
+          <ul>
+            <li>Mercado inicial: Perú (Lima)</li>
+            <li>Segmento: emprendedores y PYMES</li>
+            <li>Canal: redes sociales y referidos</li>
+            <li>Estrategia: freemium → conversión</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: CONCLUSIONES -->
+  <div class="slide" id="s7">
+    <div class="slide-card" style="position:relative;">
+      <div class="chip">07 / 07</div>
+      <div class="slide-label">Conclusiones</div>
+      <h2>Lo que <span class="accent">aprendimos</span></h2>
+      <ul class="conclusion-list">
+        <li><span class="num">01</span> WA responde a una necesidad real: digitalizar PYMES peruanas sin conocimiento técnico ni presupuesto elevado.</li>
+        <li><span class="num">02</span> El modelo freemium es una estrategia efectiva para reducir la barrera de entrada y generar conversiones.</li>
+        <li><span class="num">03</span> Integrar tienda + link-in-bio + reservas + métricas en una sola plataforma es la principal ventaja competitiva.</li>
+        <li><span class="num">04</span> El precio ($4.90/mes) posiciona a WA por debajo de alternativas internacionales como Shopify o Linktree.</li>
+        <li><span class="num">05</span> La fase piloto permite validar el product-market fit antes de escalar: práctica sólida de desarrollo de producto.</li>
+      </ul>
+      <div style="margin-top:1rem; display:flex; align-items:center; gap:1.5rem;">
+        <a href="https://wa.net.pe" class="cta-btn" target="_blank">🚀 Ver en Producción</a>
+        <span style="font-size:0.8rem; color:var(--muted);">wa.net.pe · Alpha Studio</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="go(-1)">←</button>
+  <div class="dots" id="dots"></div>
+  <button class="nav-btn" id="nextBtn" onclick="go(1)">→</button>
+</div>
+<p class="footer-link"><a href="https://wa.net.pe" target="_blank">wa.net.pe</a> · <a href="https://alphastudio.net.pe" target="_blank">alphastudio.net.pe</a></p>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const dotsEl = document.getElementById('dots');
+  const progressBar = document.getElementById('progressBar');
+  let cur = 0;
+
+  // Build dots
+  slides.forEach((_, i) => {
+    const d = document.createElement('span');
+    d.className = 'dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  });
+
+  function updateUI() {
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === cur));
+    document.getElementById('prevBtn').disabled = cur === 0;
+    document.getElementById('nextBtn').disabled = cur === slides.length - 1;
+    progressBar.style.width = ((cur + 1) / slides.length * 100) + '%';
+  }
+
+  function goTo(n) {
+    if (n === cur || n < 0 || n >= slides.length) return;
+    slides[cur].classList.remove('active');
+    cur = n;
+    slides[cur].classList.add('active');
+    updateUI();
+  }
+
+  function go(d) { goTo(cur + d); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(-1);
+  });
+
+  // Touch/swipe
+  let tx = 0;
+  document.addEventListener('touchstart', e => tx = e.changedTouches[0].screenX);
+  document.addEventListener('touchend', e => {
+    const diff = tx - e.changedTouches[0].screenX;
+    if (Math.abs(diff) > 50) go(diff > 0 ? 1 : -1);
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
